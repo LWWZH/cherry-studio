@@ -1,15 +1,16 @@
 import { getToolName, isToolUIPart } from 'ai'
-import { type ComponentType, useEffect, useMemo } from 'react'
+import { type ComponentType, useEffect, useMemo, useRef } from 'react'
 
 import { isAskUserQuestionToolName } from '@renderer/components/chat/messages/tools/shared/agentToolTypes'
 import type { MessageStreamingLayers, MessageToolApprovalInput } from '@renderer/components/chat/messages/types'
 import { type MessagePartRows, messagePartEntries, messagePartsAt } from '@renderer/utils/message/messagePartRows'
+import { structuredQuestionDigest } from '@shared/ai/structuredQuestionCapability'
 import type { CherryMessagePart } from '@shared/data/types/message'
 
 import type { ComposerOverride } from './ComposerContext'
 import { createAskUserQuestionComposerOverride } from './variants/AskUserQuestionComposer'
 import { findLatestPendingAskUserQuestionRequest } from './variants/askUserQuestionComposerRequest'
-import { clearAskUserQuestionDraftCache } from './variants/askUserQuestionDraftCache'
+import { clearAskUserQuestionDraftCache, migrateAskUserQuestionDraftCache } from './variants/askUserQuestionDraftCache'
 import { useComputerUseApproval } from './variants/ComputerUseApprovalComposer'
 import {
   createPermissionRequestComposerOverride,
@@ -26,6 +27,12 @@ type ToolApprovalComposerOverridesOptions = {
   onRespond: (input: MessageToolApprovalInput) => void | Promise<void>
   permissionRequestComponent?: ComponentType<PermissionRequestComposerProps>
   agentName?: string
+  /**
+   * Whether the selected runtime can produce structured user questions.
+   * When false, the question composer shows an explicit capability notice
+   * before the text fallback. Defaults to true.
+   */
+  structuredQuestionsSupported?: boolean
 }
 
 export function useToolApprovalComposerOverrides({
@@ -35,7 +42,8 @@ export function useToolApprovalComposerOverrides({
   streamingLayers,
   onRespond,
   permissionRequestComponent,
-  agentName
+  agentName,
+  structuredQuestionsSupported = true
 }: ToolApprovalComposerOverridesOptions): readonly ComposerOverride[] {
   const computerUseApproval = useComputerUseApproval(topicId)
   useEffect(() => {
@@ -91,6 +99,25 @@ export function useToolApprovalComposerOverrides({
     [currentParts]
   )
   const askUserQuestionRequest = currentAskUserQuestionRequest ?? historyAskUserQuestionRequest
+  // Preserve the pending question and the user's in-progress answer when a
+  // runtime switch or a retry re-issues the same questions under a new
+  // approval id: migrate the draft only when the question digest matches, so
+  // an unrelated question never inherits a stale answer and the answer is
+  // still submitted exactly once against the new approval id.
+  const previousAskUserQuestionRef = useRef<{ approvalId: string; digest: string } | null>(null)
+  useEffect(() => {
+    const current = askUserQuestionRequest
+      ? {
+          approvalId: askUserQuestionRequest.approvalId,
+          digest: structuredQuestionDigest(askUserQuestionRequest.input.questions)
+        }
+      : null
+    const previous = previousAskUserQuestionRef.current
+    previousAskUserQuestionRef.current = current
+    if (current && previous && current.approvalId !== previous.approvalId && current.digest === previous.digest) {
+      migrateAskUserQuestionDraftCache(previous.approvalId, current.approvalId)
+    }
+  }, [askUserQuestionRequest])
   const historyPermissionRequest = useMemo(
     () => (settledHistoryParts ? findNextPendingPermissionRequest(settledHistoryParts, partsByMessageId) : null),
     [settledHistoryParts, partsByMessageId]
@@ -108,7 +135,8 @@ export function useToolApprovalComposerOverrides({
       overrides.push(
         createAskUserQuestionComposerOverride({
           request: askUserQuestionRequest,
-          onRespond
+          onRespond,
+          supported: structuredQuestionsSupported
         })
       )
     }
@@ -125,5 +153,13 @@ export function useToolApprovalComposerOverrides({
     }
 
     return overrides
-  }, [askUserQuestionRequest, onRespond, permissionRequest, permissionRequestComponent, agentName, computerUseApproval])
+  }, [
+    askUserQuestionRequest,
+    onRespond,
+    permissionRequest,
+    permissionRequestComponent,
+    agentName,
+    computerUseApproval,
+    structuredQuestionsSupported
+  ])
 }

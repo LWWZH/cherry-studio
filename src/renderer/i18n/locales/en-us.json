@@ -13,6 +13,7 @@
   "agent.askUserQuestion.skipInterview": "Skip interview and plan",
   "agent.askUserQuestion.submit": "Submit",
   "agent.askUserQuestion.title": "Questions from Agent",
+  "agent.askUserQuestion.unsupportedNotice": "This runtime doesn't support interactive questions, so answer in plain text below. Switch to a supported runtime (e.g. Claude Agent) for choice controls.",
   "agent.builtin.cherry_assistant.description": "Built-in Cherry Studio advisor. Diagnose issues, guide operations, collect FAQs, submit bugs/feature requests, and search/create Skills",
   "agent.builtin.cherry_doctor.description": "Built-in System Doctor analyst. Reads the diagnostic report and runtime state, explains the root cause, and proposes bounded fixes",
   "agent.builtin.cherry_support.description": "Official Cherry Studio support Agent for setup guidance, troubleshooting, FAQs, and feedback",

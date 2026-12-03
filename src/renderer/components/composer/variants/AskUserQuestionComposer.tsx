@@ -22,27 +22,43 @@ type AskUserQuestionComposerProps = {
   request: AskUserQuestionComposerRequest
   onRespond: (input: MessageToolApprovalInput) => void | Promise<void>
   className?: string
+  /**
+   * Whether the selected runtime supports structured user questions. When
+   * false, an explicit capability notice is shown before the text fallback so
+   * the user knows the limitation is runtime-driven, not a skill misconfiguration.
+   */
+  supported?: boolean
 }
 
 type AskUserQuestionComposerOverrideOptions = {
   request: AskUserQuestionComposerRequest
   onRespond: (input: MessageToolApprovalInput) => void | Promise<void>
+  /** False when the selected runtime cannot produce structured questions. */
+  supported?: boolean
 }
 
 type AnswersByIndex = Record<number, string[]>
 
 export function createAskUserQuestionComposerOverride({
   request,
-  onRespond
+  onRespond,
+  supported = true
 }: AskUserQuestionComposerOverrideOptions): ComposerOverride {
   return {
     id: `ask-user-question:${request.approvalId}`,
     priority: 100,
-    render: ({ className }) => <AskUserQuestionComposer request={request} onRespond={onRespond} className={className} />
+    render: ({ className }) => (
+      <AskUserQuestionComposer request={request} onRespond={onRespond} supported={supported} className={className} />
+    )
   }
 }
 
-export default function AskUserQuestionComposer({ request, onRespond, className }: AskUserQuestionComposerProps) {
+export default function AskUserQuestionComposer({
+  request,
+  onRespond,
+  supported = true,
+  className
+}: AskUserQuestionComposerProps) {
   const { t } = useTranslation()
   const questions = request.input.questions
   const form = request.input.elicitation?.schema
@@ -349,6 +365,14 @@ export default function AskUserQuestionComposer({ request, onRespond, className 
           backgroundColor: 'color-mix(in srgb, var(--background) 88%, transparent)',
           maxHeight: panelMaxHeight ?? undefined
         }}>
+        {!supported && (
+          <p
+            data-testid="ask-user-question-unsupported-notice"
+            role="note"
+            className="min-w-0 px-1 pb-2 text-xs text-muted-foreground">
+            {t('agent.askUserQuestion.unsupportedNotice')}
+          </p>
+        )}
         {request.input.elicitation && (
           <div className="min-w-0 px-1 pb-2 text-sm">
             <div className="text-xs text-muted-foreground">{request.input.elicitation.agentName}</div>

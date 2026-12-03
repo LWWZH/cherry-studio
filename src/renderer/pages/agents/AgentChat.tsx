@@ -54,6 +54,7 @@ import { buildAgentSessionTopicId } from '@shared/ai/agentSessionTopic'
 import { BROWSER_TOOL_GROUP } from '@shared/ai/browserTools'
 import { BUILTIN_AGENT_ROLE } from '@shared/ai/builtinAgent'
 import { getLocalAgentProtocol } from '@shared/ai/localAgent'
+import { supportsStructuredQuestions } from '@shared/ai/structuredQuestionCapability'
 import type { AgentSessionEntity } from '@shared/data/api/schemas/agentSessions'
 import type { CherryMessagePart, CherryUIMessage } from '@shared/data/types/message'
 import type { Model } from '@shared/data/types/model'
@@ -325,7 +326,11 @@ const AgentChat = ({
     permissionRequestComponent: AgentPermissionRequestComposer,
     sessionMessagesEnabled,
     sessionHistoryFetchOnMount: shouldFetchSessionHistoryOnMount,
-    reservedMessages: EMPTY_MESSAGES
+    reservedMessages: EMPTY_MESSAGES,
+    structuredQuestionsSupported: supportsStructuredQuestions({
+      agentType: activeAgent?.type,
+      presetId: localPresetId
+    })
   })
   const {
     hasOlder: runtimeHasOlder,

@@ -81,3 +81,30 @@ export function writeAskUserQuestionDraftCache(approvalId: string, draft: AskUse
 export function clearAskUserQuestionDraftCache(approvalId: string): void {
   cacheService.delete(getAskUserQuestionDraftCacheKey(approvalId))
 }
+
+/**
+ * Preserve an unsubmitted answer across runtime switches / retries.
+ *
+ * A switch (e.g. DSH → Claude Agent) or a retried step issues a new approval
+ * id for the same questions. Without migration the in-progress selection is
+ * lost and the user must answer twice. Copy the source draft when the target
+ * has nothing yet; never overwrite an existing answer and never duplicate a
+ * submission (the caller still submits once against the new approval id).
+ */
+export function migrateAskUserQuestionDraftCache(fromApprovalId: string, toApprovalId: string): boolean {
+  if (!fromApprovalId || !toApprovalId || fromApprovalId === toApprovalId) return false
+  const source = readAskUserQuestionDraftCache(fromApprovalId)
+  const hasSourceAnswer =
+    Object.keys(source.selectedAnswers).length > 0 ||
+    Object.keys(source.customAnswers).length > 0 ||
+    source.currentIndex > 0
+  if (!hasSourceAnswer) return false
+  const target = readAskUserQuestionDraftCache(toApprovalId)
+  const hasTargetAnswer =
+    Object.keys(target.selectedAnswers).length > 0 ||
+    Object.keys(target.customAnswers).length > 0 ||
+    target.currentIndex > 0
+  if (hasTargetAnswer) return false
+  writeAskUserQuestionDraftCache(toApprovalId, source)
+  return true
+}

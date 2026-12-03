@@ -31,6 +31,16 @@ export interface AgentRuntimeCapabilities {
    *  the Claude tool-registry pipeline. claude-only today — pi's built-ins come from `builtinTools`
    *  and are not access-controlled ClaudeToolDescriptors, so pi sets this false. */
   claudeRegistryTools: boolean
+  /**
+   * Whether the runtime can produce structured user questions (`AskUserQuestion`
+   * with 1-4 questions / 2-4 options each) rendered as interactive
+   * single-select / multi-select controls. See `structuredQuestionCapability.ts`
+   * for the contract and the A2UI boundary. Library runtimes all support it;
+   * the `local` runtime additionally depends on the CLI preset (DeepSeek
+   * Harness is unsupported) — check `supportsStructuredQuestions` with the
+   * preset id rather than relying on this flag alone.
+   */
+  structuredQuestions: boolean
   slashCommands: readonly SlashCommand[]
   createDefaults: { permissionMode: AgentPermissionMode }
   /** Extra restriction on top of the base agent-friendly filter; null = none. `provider` is
@@ -86,6 +96,7 @@ const PI_CAPABILITIES = {
   mcp: true,
   skills: true,
   claudeRegistryTools: false,
+  structuredQuestions: true,
   slashCommands: toSlashCommands(piBuiltinCommands),
   createDefaults: { permissionMode: 'auto' },
   // Orphan models are rejected (pre-descriptor behavior): pi needs the provider's endpoint
@@ -118,6 +129,7 @@ export const AGENT_RUNTIME_CAPABILITIES = {
     mcp: false,
     skills: false,
     claudeRegistryTools: false,
+    structuredQuestions: true,
     slashCommands: [],
     createDefaults: { permissionMode: 'default' },
     isModelCompatible: () => false,
@@ -134,6 +146,7 @@ export const AGENT_RUNTIME_CAPABILITIES = {
     mcp: true,
     skills: true,
     claudeRegistryTools: true,
+    structuredQuestions: true,
     slashCommands: toSlashCommands(claudeCommandCatalog.builtinCommands),
     createDefaults: { permissionMode: 'auto' },
     // Claude Code reaches non-native providers through the local API Gateway, so its picker must use

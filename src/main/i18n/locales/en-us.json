@@ -336,6 +336,7 @@
   "remote.interaction.discuss": "Discuss first",
   "remote.interaction.persistent": "This choice also applies to future requests.",
   "remote.interaction.question": "Questions from Agent",
+  "remote.interaction.questionUnsupported": "This runtime doesn't support interactive questions — answer in plain text. Switch to a supported runtime for choice controls.",
   "remote.interaction.reason": "Reason for rejection (optional)",
   "remote.interaction.risk.destructive": "Deletes or overwrites data.",
   "remote.interaction.risk.irreversible": "Cannot be undone automatically.",

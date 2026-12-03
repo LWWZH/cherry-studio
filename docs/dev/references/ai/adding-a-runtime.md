@@ -62,6 +62,12 @@ bottom of this document — read them.
    - `transport` — a unique tag stamped on every tool part by your stream
      adapter (`providerMetadata.cherry.transport`); the renderer uses it to
      route tool parts to the right card renderer.
+    - `structuredQuestions` — true only when the runtime can produce the
+      schema-validated `AskUserQuestion` contract (see [Local Agent
+      Runtime](./local-agent-runtime.md#structured-questions)). Local CLI
+      presets that cannot produce it stay unsupported via
+      `supportsStructuredQuestions` and show a capability notice with a
+      plain-text fallback instead of controls.
    - `builtinTools(platform?)` — the edit-dialog catalog, filtered for the supplied
      platform. Omit the platform when resolving tool identities in historical messages.
      If the runtime ships its own

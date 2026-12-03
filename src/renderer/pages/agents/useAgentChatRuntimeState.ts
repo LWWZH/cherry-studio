@@ -196,6 +196,8 @@ interface UseAgentChatRuntimeStateParams {
   sessionMessagesEnabled: boolean
   sessionHistoryFetchOnMount?: boolean
   reservedMessages: CherryUIMessage[]
+  /** Whether the selected runtime supports structured user questions. Defaults to true. */
+  structuredQuestionsSupported?: boolean
 }
 
 export function useAgentChatRuntimeState({
@@ -206,7 +208,8 @@ export function useAgentChatRuntimeState({
   permissionRequestComponent,
   sessionMessagesEnabled,
   sessionHistoryFetchOnMount,
-  reservedMessages
+  reservedMessages,
+  structuredQuestionsSupported = true
 }: UseAgentChatRuntimeStateParams): AgentChatRuntimeState {
   const [autoReadEnabled] = usePreference('feature.voice.auto_read.enabled')
   const { t } = useTranslation()
@@ -521,7 +524,8 @@ export function useAgentChatRuntimeState({
     streamingLayers,
     onRespond: respondToolApproval,
     agentName,
-    permissionRequestComponent
+    permissionRequestComponent,
+    structuredQuestionsSupported
   })
 
   const sessionClosing = useSharedCacheValue(AGENT_SESSION_CLOSING_CACHE_KEY(sessionId)) === true

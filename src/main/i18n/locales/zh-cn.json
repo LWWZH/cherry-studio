@@ -336,6 +336,7 @@
   "remote.interaction.discuss": "先讨论",
   "remote.interaction.persistent": "此选择也适用于后续请求。",
   "remote.interaction.question": "来自智能体的问题",
+  "remote.interaction.questionUnsupported": "当前运行时不支持交互式提问，请用纯文本回答。切换到支持的运行时可使用选项控件。",
   "remote.interaction.reason": "拒绝原因（可选）",
   "remote.interaction.risk.destructive": "删除或覆盖数据。",
   "remote.interaction.risk.irreversible": "无法自动撤销。",

@@ -113,12 +113,15 @@ export function describeInteraction(
   identity: Pick<AgentInteraction, 'interactionId' | 'revision' | 'executionId' | 'toolCallId' | 'status'>,
   toolName: string | undefined,
   input: unknown,
-  commandPolicy?: ReturnType<typeof interactionCommandPolicy>
+  commandPolicy?: ReturnType<typeof interactionCommandPolicy>,
+  capability?: { structuredQuestionsSupported?: boolean }
 ) {
   const preview = identity.status === 'pending' ? previewAgentConfigChange(identity.interactionId) : undefined
   const sanitizedPreview = preview?.ok ? stripUndefined(preview) : undefined
   const form =
-    identity.status === 'pending' ? projectInteractionForm(toolName, input, preview, commandPolicy) : undefined
+    identity.status === 'pending'
+      ? projectInteractionForm(toolName, input, preview, commandPolicy, capability)
+      : undefined
   const resolvedToolName = toolName?.slice(0, 1024).toWellFormed()
   const summary: AgentInteractionSummary = {
     ...identity,
@@ -277,10 +280,15 @@ export function projectInteractionForm(
   toolName: string | undefined,
   rawInput: unknown,
   configPreview?: AgentConfigChangePreview,
-  commandPolicy?: ReturnType<typeof interactionCommandPolicy>
+  commandPolicy?: ReturnType<typeof interactionCommandPolicy>,
+  capability?: { structuredQuestionsSupported?: boolean }
 ): InteractionForm | undefined {
   if (!toolName) return undefined
   if (interactionKind(toolName) === 'question') {
+    const unsupportedNotice: InteractionNotice | undefined =
+      capability?.structuredQuestionsSupported === false
+        ? { tone: 'warning', text: t('remote.interaction.questionUnsupported') }
+        : undefined
     const elicitation = elicitationSchema.safeParse(rawInput).data?.elicitation
     if (elicitation) {
       const { schema, message, agentName } = elicitation
@@ -291,6 +299,7 @@ export function projectInteractionForm(
         title: schema.title ?? message,
         subtitle: schema.title ? message : agentName,
         ...(schema.description ? { blocks: [{ kind: 'text', text: schema.description }] } : {}),
+        ...(unsupportedNotice && { notices: [unsupportedNotice] }),
         fields: Object.entries(schema.properties).map(([id, field]) => elicitationField(id, field, required.has(id))),
         dismissActionId: 'cancel',
         actions: [
@@ -326,6 +335,7 @@ export function projectInteractionForm(
       formType: native ? 'native-question' : 'question',
       title: t('remote.interaction.question'),
       ...(subtitle && { subtitle }),
+      ...(unsupportedNotice && { notices: [unsupportedNotice] }),
       presentation: stepper ? 'stepper' : 'sheet',
       ...(stepper && {
         steps: fields.map(({ id }, index) => ({

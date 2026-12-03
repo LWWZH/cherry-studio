@@ -574,6 +574,16 @@ Users can review defaults and explicitly submit, decline or cancel. Renderer and
 Main validate against the schema. Cancellation and shutdown release pending
 questions.
 
+A structured question is the schema-validated `AskUserQuestion` contract only
+(1-4 questions, 2-4 options each, single- or multi-select). It is not arbitrary
+A2UI: the client never executes remote markup and never synthesizes controls
+from unstructured prose. Capability is reported per runtime
+(`supportsStructuredQuestions`; the DeepSeek Harness preset is unsupported), so
+an unsupported runtime shows a capability notice before the plain-text fallback
+instead of choice controls. An unsubmitted answer survives remounts and is
+migrated when a runtime switch or retry re-issues the same questions under a new
+approval id; the migrated answer is still submitted exactly once.
+
 Grok Build uses two native reverse requests. For `ask_user_question`, Cherry
 returns the selected labels as an array for each answered question. A free-text
 answer uses Grok’s `Other` choice and carries the text in the question’s notes.
